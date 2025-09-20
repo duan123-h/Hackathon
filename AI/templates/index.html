@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot Trường Đại học Vinh</title>
+    <link rel="icon" href="https://inkythuatso.com/uploads/images/2021/12/logo-dai-hoc-vinh-inkythuatso-01-20-13-39-09.jpg" type="image/jpeg">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: #f0f4f8; color: #333; }
+        #chatbox { max-width: 600px; margin: 40px auto; background: #e6efff; border-radius: 12px; box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1); overflow: hidden; }
+        .title { text-align: center; font-size: 24px; font-weight: bold; padding: 16px; background-color: #007bff; color: #fff; border-bottom: 1px solid #004085; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .title img { width: 40px; height: 40px; border-radius: 50%; }
+        .message { margin: 8px 12px; padding: 12px 18px; border-radius: 12px; max-width: 80%; word-wrap: break-word; animation: fadeIn 0.3s ease; }
+        .user { background-color: #007bff; color: #fff; align-self: flex-end; }
+        .bot { background-color: #d1ecf1; color: #0c5460; align-self: flex-start; }
+        .typing { font-style: italic; color: #888; margin: 8px 12px; padding: 12px 18px; }
+        #messageInput { width: calc(100% - 60px); padding: 14px; margin: 12px; background-color: #e2e6ea; color: #333; border: 1px solid #007bff; border-radius: 8px; outline: none; }
+        #sendBtn { padding: 14px; background-color: #007bff; color: #fff; border: none; border-radius: 8px; cursor: pointer; margin-right: 12px; transition: background-color 0.3s ease; }
+        #sendBtn:hover { background-color: #0056b3; }
+        .chat-container { display: flex; flex-direction: column; gap: 8px; padding: 16px; overflow-y: auto; max-height: 400px; }
+        .chat-container::-webkit-scrollbar { width: 8px; }
+        .chat-container::-webkit-scrollbar-thumb { background-color: #007bff; border-radius: 4px; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+    <div id="chatbox">
+        <div class="title">
+            <img src="https://inkythuatso.com/uploads/images/2021/12/logo-dai-hoc-vinh-inkythuatso-01-20-13-39-09.jpg" alt="Logo">
+            Chatbot Trường Đại học Vinh
+        </div>
+        <div id="messages" class="chat-container"></div>
+        <div style="display: flex; align-items: center;">
+            <input type="text" id="messageInput" placeholder="Nhập tin nhắn..." autofocus>
+            <button id="sendBtn">Gửi</button>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        const messages = document.getElementById('messages');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+
+        function addMessage(content, type) {
+            //content = content.replace(/^```html\s*|```$/g, '');
+            const msg = document.createElement('div');
+            msg.className = `message ${type}`;
+            msg.innerHTML =marked.parse(content); // Sử dụng innerHTML để hiển thị HTML
+            messages.appendChild(msg);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function showTyping() {
+            const typing = document.createElement('div');
+            typing.className = 'typing bot';
+            typing.id = 'typing';
+            typing.textContent = 'Đang gõ...';
+            messages.appendChild(typing);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function removeTyping() {
+            const typing = document.getElementById('typing');
+            if (typing) typing.remove();
+        }
+
+        async function sendMessage() {
+            const userMessage = messageInput.value;
+            if (!userMessage.trim()) return;
+            addMessage(userMessage, 'user');
+            messageInput.value = '';
+            showTyping();
+
+            try {
+                const response = await fetch('/api/ai', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({ question: userMessage })
+                });
+                const data = await response.text();
+                console.log('Phản hồi từ API:', data);
+                removeTyping();
+                addMessage(data, 'bot');
+            } catch (error) {
+                console.error('Lỗi khi gọi API:', error);
+                removeTyping();
+                addMessage('Lỗi: Không thể kết nối tới API.', 'bot');
+            }
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+    </script>
+</body>
+</html>

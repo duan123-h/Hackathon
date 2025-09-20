@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Chuyển Giọng Nói Thành Văn Bản</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f4f4f4;
+            font-family: Arial, sans-serif;
+        }
+        .container {
+            margin-top: 50px;
+        }
+        .card {
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .btn-mic {
+            background-color: #007bff;
+            color: white;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        .btn-mic:hover {
+            background-color: #0056b3;
+        }
+        #result {
+            font-size: 18px;
+            margin-top: 20px;
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+<body>
+    <div class="container text-center">
+        <div class="card p-4">
+            <h2>Chuyển Giọng Nói Thành Văn Bản</h2>
+            <p>Nhấn vào nút để bắt đầu nói:</p>
+            <button class="btn btn-mic" onclick="startRecognition()">🎤</button>
+            <div id="result" class="mt-4 p-3 bg-light border rounded">Văn bản sẽ hiển thị ở đây...</div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        var isactive=false;
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognition = new SpeechRecognition();
+        function startRecognition() {
+            if(isactive){
+                recognition.stop();
+                isactive=!isactive;
+                document.getElementById("result").textContent = "Văn bản sẽ hiển thị ở đây...";
+                return;
+            }
+            var text="";
+            if (!SpeechRecognition) {
+                alert("Trình duyệt của bạn không hỗ trợ Speech Recognition!");
+                return;
+            }
+
+           
+            recognition.lang = 'vi-VN';
+            recognition.interimResults = true;
+            recognition.continuous = true;
+
+            let timeout;
+
+            recognition.onstart = () => {
+                document.getElementById("result").textContent = "Đang nghe...";
+                console.log("Bắt đầu nhận diện giọng nói...");
+                isactive=!isactive;
+            };
+
+            recognition.onresult = (event) => {
+                clearTimeout(timeout);
+                const transcript = event.results[event.results.length - 1][0].transcript;
+                text=text+transcript;
+                document.getElementById("result").textContent = "Văn bản: " + text;
+                console.log("Độ chính xác: " + event.results[0][0].confidence);
+
+                // Đặt thời gian chờ 5 giây sau khi ngừng nói
+                timeout = setTimeout(() => {
+                    recognition.stop();
+                    console.log("Dừng nhận diện do không có giọng nói.");
+                }, 5000);
+            };
+
+            recognition.onerror = (event) => {
+                console.error("Lỗi: ", event.error);
+                document.getElementById("result").textContent = "Lỗi: " + event.error;
+            };
+
+            recognition.onend = () => {
+                console.log("Quá trình nhận diện đã kết thúc.");
+            };
+
+            recognition.start();
+        }
+    </script>
+</body>
+</html>
